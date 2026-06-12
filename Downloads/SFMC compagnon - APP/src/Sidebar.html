@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link rel="stylesheet" href="https://ssl.gstatic.com/docs/script/css/add-ons1.css">
+  <style>
+    /* ---- RESET & BASE ---- */
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 98vh;
+      margin: 0; padding: 0;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      background: #fff;
+      font-size: 13px;
+      color: #202124;
+    }
+
+    /* ---- HEADER ---- */
+    .app-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8f9fa;
+      border-bottom: 1px solid #e0e0e0;
+      padding: 10px 14px;
+      flex-shrink: 0;
+    }
+    .app-header .title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #3c4043;
+    }
+    .app-header .subtitle {
+      font-size: 10px;
+      color: #80868b;
+      margin-top: 1px;
+    }
+    .btn-settings {
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 50%;
+      width: 30px; height: 30px;
+      cursor: pointer;
+      font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      color: #5f6368;
+      transition: all 0.15s;
+      padding: 0;
+      flex-shrink: 0;
+    }
+    .btn-settings:hover { background: #e8eaed; border-color: #dadce0; color: #202124; }
+    .btn-settings.active { background: #e8f0fe; color: #1a73e8; border-color: #1a73e8; }
+
+    /* ---- VUES ---- */
+    .view { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+    .view.active { display: flex; }
+    .view-scroll { padding: 14px; overflow-y: auto; flex: 1; }
+
+    /* ---- FORMULAIRE PRINCIPAL ---- */
+    .form-group { margin-bottom: 14px; }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 11px;
+      color: #3c4043;
+      margin-bottom: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #202124;
+      transition: border-color 0.15s;
+      background: #fff;
+    }
+    input:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 2px rgba(26,115,232,0.15); }
+    .input-hint { font-size: 10px; color: #80868b; margin-top: 3px; }
+
+    /* ---- BOUTON PRINCIPAL ---- */
+    button#btn-run {
+      width: 100% !important;
+      min-height: 42px !important;
+      height: auto !important;
+      padding: 10px 20px !important;
+      font-weight: bold !important;
+      font-size: 14px !important;
+      text-transform: uppercase !important;
+      letter-spacing: 0.5px !important;
+      color: white !important;
+      background-color: #43a047 !important;
+      background-image: none !important;
+      border: none !important;
+      border-radius: 6px !important;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2) !important;
+      cursor: pointer !important;
+      line-height: 1.5 !important;
+      margin-bottom: 0 !important;
+      transition: background-color 0.15s !important;
+    }
+    button#btn-run:hover  { background-color: #2e7d32 !important; }
+    button#btn-run:disabled { background-color: #dadce0 !important; color: #80868b !important; box-shadow: none !important; cursor: default !important; }
+
+    /* ---- PROGRESS ---- */
+    .progress-container { width: 100%; background: #f1f3f4; height: 5px; border-radius: 3px; margin-top: 10px; overflow: hidden; display: none; }
+    .progress-fill { height: 100%; width: 0%; background: #1a73e8; transition: width 0.3s ease; }
+    #status-text { font-size: 11px; color: #5f6368; margin-top: 7px; min-height: 16px; }
+
+    /* ---- OUTILS RAPIDES ---- */
+    .helpers { margin-top: 20px; border-top: 1px solid #f1f3f4; padding-top: 14px; }
+    .helpers h4 { margin: 0 0 8px; font-size: 10px; color: #9aa0a6; text-transform: uppercase; letter-spacing: 0.5px; }
+    .helper-btn {
+      display: flex; align-items: center;
+      width: 100%; text-align: left;
+      margin: 5px 0; padding: 7px 10px;
+      background: #fff; border: 1px solid #e0e0e0; border-radius: 5px;
+      color: #3c4043; cursor: pointer; font-size: 12px;
+      transition: all 0.15s;
+    }
+    .helper-btn:hover { background: #f1f3f4; border-color: #1a73e8; color: #1a73e8; }
+    .helper-btn:disabled { opacity: 0.4; cursor: default; }
+    .icon { margin-right: 8px; font-size: 13px; }
+
+    /* ---- SETTINGS VIEW ---- */
+    .settings-header {
+      display: flex; align-items: center; gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid #e0e0e0;
+      background: #f8f9fa;
+      flex-shrink: 0;
+    }
+    .btn-back {
+      background: none; border: none; cursor: pointer;
+      font-size: 18px; color: #5f6368; padding: 2px 4px;
+      border-radius: 4px;
+    }
+    .btn-back:hover { background: #e8eaed; color: #202124; }
+    .settings-title { font-size: 13px; font-weight: 600; color: #3c4043; }
+
+    .settings-section {
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .settings-section-header {
+      background: #f8f9fa;
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #5f6368;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    .settings-section-body { padding: 12px; }
+    .settings-field { margin-bottom: 10px; }
+    .settings-field:last-child { margin-bottom: 0; }
+    .settings-field label { font-size: 11px; font-weight: 600; color: #3c4043; margin-bottom: 4px; display: block; }
+    .settings-field input {
+      width: 100%; padding: 7px 9px;
+      border: 1px solid #dadce0; border-radius: 4px;
+      font-size: 12px; color: #202124;
+      font-family: 'Consolas', 'Courier New', monospace;
+    }
+    .settings-field input:focus { outline: none; border-color: #1a73e8; }
+
+    /* Boutons test + save */
+    .btn-test {
+      width: 100%; padding: 8px;
+      background: #fff; border: 1px solid #dadce0; border-radius: 4px;
+      font-size: 12px; font-weight: 600; color: #3c4043;
+      cursor: pointer; margin-top: 10px;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn-test:hover { background: #f1f3f4; border-color: #1a73e8; color: #1a73e8; }
+    .btn-test:disabled { opacity: 0.5; cursor: default; }
+    .btn-test .spinner { display: none; }
+    .btn-test.loading .spinner { display: inline-block; animation: spin 0.8s linear infinite; }
+    .btn-test.loading .btn-label { opacity: 0.5; }
+
+    .test-result {
+      margin-top: 7px; font-size: 11px; padding: 6px 8px;
+      border-radius: 4px; display: none;
+    }
+    .test-result.ok    { background: #e6f4ea; color: #137333; border: 1px solid #a8d5b5; display: block; }
+    .test-result.error { background: #fce8e6; color: #c5221f; border: 1px solid #f5c6c6; display: block; }
+
+    .btn-save {
+      width: 100%; padding: 10px;
+      background: #1a73e8; color: #fff;
+      border: none; border-radius: 6px;
+      font-size: 13px; font-weight: 700;
+      cursor: pointer; margin-top: 6px;
+      transition: background 0.15s;
+    }
+    .btn-save:hover { background: #1557b0; }
+    .save-status { font-size: 11px; margin-top: 7px; text-align: center; min-height: 16px; }
+    .save-status.ok    { color: #137333; }
+    .save-status.error { color: #c5221f; }
+
+    /* ---- BANNER "non configuré" ---- */
+    .config-banner {
+      background: #fef7e0; border: 1px solid #fdd663;
+      border-radius: 6px; padding: 10px 12px;
+      font-size: 11px; color: #594300;
+      margin-bottom: 14px; display: none;
+    }
+    .config-banner a { color: #1a73e8; cursor: pointer; text-decoration: underline; font-weight: 600; }
+
+    /* ---- CONSOLE ---- */
+    .footer-console {
+      flex-shrink: 0;
+      background: #f8f9fa;
+      border-top: 1px solid #dadce0;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 10px;
+    }
+    .console-header {
+      padding: 7px 14px; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center;
+      color: #5f6368; font-weight: 600;
+      background: #f1f3f4;
+    }
+    .console-header:hover { background: #e8eaed; color: #202124; }
+    #console-content {
+      height: 140px; overflow-y: auto; padding: 8px 12px;
+      display: none; white-space: pre-wrap;
+      background: #202124; color: #81c995;
+    }
+
+    /* ---- TEMPLATE SELECT ---- */
+    .template-select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #202124;
+      background: #fff;
+      cursor: pointer;
+      transition: border-color 0.15s;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%235f6368' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      padding-right: 28px;
+    }
+    .template-select:focus { outline: none; border-color: #1a73e8; box-shadow: 0 0 0 2px rgba(26,115,232,0.15); }
+    .template-select.loading { color: #80868b; }
+    .template-badge {
+      display: inline-block;
+      background: #e8f0fe;
+      color: #1a73e8;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 10px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* ---- ANIMATIONS ---- */
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<!-- ===================== HEADER ===================== -->
+<div class="app-header">
+  <div>
+    <div class="title">🚀 SFMC Companion</div>
+    <div class="subtitle">Enterprise Edition v2.0</div>
+  </div>
+  <button class="btn-settings" id="btn-open-settings" onclick="showSettings()" title="Paramètres">⚙️</button>
+</div>
+
+<!-- ===================== VUE PRINCIPALE ===================== -->
+<div id="view-main" class="view active">
+  <div class="view-scroll">
+
+    <!-- Banner alerte si non configuré -->
+    <div class="config-banner" id="config-banner">
+      ⚠️ L'app n'est pas encore configurée.
+      <a onclick="showSettings()">Ouvrir les paramètres →</a>
+    </div>
+
+    <!-- Formulaire -->
+    <div class="form-group" id="docurl-group">
+      <label for="docUrl">🔗 URL du Google Doc</label>
+      <input type="text" id="docUrl" placeholder="https://docs.google.com/document/d/...">
+      <div class="input-hint">Collez l'URL de votre Google Doc à traiter.</div>
+    </div>
+    <div class="form-group">
+      <label for="assetName">Nom du Bloc SFMC</label>
+      <input type="text" id="assetName" placeholder="Ex: Newsletter S12">
+      <div class="input-hint">Un préfixe date (YYYYMMDD) sera ajouté automatiquement.</div>
+    </div>
+    <div class="form-group">
+      <label for="assetId">ID Asset <span style="font-weight:400; text-transform:none;">(optionnel — laisser vide pour créer)</span></label>
+      <input type="text" id="assetId" placeholder="Laisser vide pour créer" style="color:#666;">
+    </div>
+
+    <!-- Template SFMC dropdown -->
+    <div class="form-group" style="margin-bottom:10px;">
+      <label for="templateSelect">
+        🎨 Template SFMC
+        <span class="template-badge" id="template-badge" style="display:none;">✓ actif</span>
+      </label>
+      <select id="templateSelect" class="template-select loading" onchange="onTemplateChange()">
+        <option value="">Aucun (styles inline du Doc)</option>
+      </select>
+      <div class="input-hint" id="template-hint">⏳ Chargement des templates...</div>
+    </div>
+
+    <!-- Bouton principal -->
+    <div style="margin-top:16px;">
+      <button id="btn-run" onclick="startProcess()">✨ TRAITER &amp; POUSSER</button>
+      <div class="progress-container" id="p-container">
+        <div class="progress-fill" id="p-fill"></div>
+      </div>
+      <div id="status-text">Prêt.</div>
+    </div>
+
+    <!-- Outils rapides -->
+    <div class="helpers">
+      <h4>🛠️ Outils Rapides</h4>
+      <button class="helper-btn" onclick="copySnippet('CTA')">
+        <span class="icon">🔘</span> Copier Snippet CTA
+      </button>
+      <button class="helper-btn" onclick="copySnippet('LINK')">
+        <span class="icon">🔗</span> Copier Snippet Lien SFMC
+      </button>
+      <button class="helper-btn" id="btn-copy-html" onclick="copyFullHtml()" disabled>
+        <span class="icon">📋</span> Copier le HTML généré
+      </button>
+    </div>
+
+    <textarea id="hidden-html" style="display:none;"></textarea>
+  </div>
+
+  <!-- Console -->
+  <div class="footer-console">
+    <div class="console-header" onclick="toggleConsole()">
+      <span>📟 Console / Logs</span>
+      <span id="console-arrow">▲</span>
+    </div>
+    <div id="console-content">En attente...</div>
+  </div>
+</div>
+
+<!-- ===================== VUE SETTINGS ===================== -->
+<div id="view-settings" class="view">
+
+  <div class="settings-header">
+    <button class="btn-back" onclick="showMain()" title="Retour">←</button>
+    <span class="settings-title">⚙️ Paramètres</span>
+  </div>
+
+  <div class="view-scroll">
+
+    <!-- Section SFMC -->
+    <div class="settings-section">
+      <div class="settings-section-header">☁️ Salesforce Marketing Cloud</div>
+      <div class="settings-section-body">
+
+        <div class="settings-field">
+          <label>Subdomain SFMC</label>
+          <input type="text" id="cfg-subdomain" placeholder="mc7g-xxxxxxxxxxxxxxxxx">
+          <div class="input-hint">Trouvé dans les paramètres de votre BU SFMC.</div>
+        </div>
+        <div class="settings-field">
+          <label>Client ID</label>
+          <input type="text" id="cfg-client-id" placeholder="Votre Client ID API">
+        </div>
+        <div class="settings-field">
+          <label>Client Secret</label>
+          <input type="password" id="cfg-client-secret" placeholder="••••••••">
+        </div>
+        <div class="settings-field">
+          <label>Content Folder ID</label>
+          <input type="text" id="cfg-content-folder" placeholder="Ex: 609308">
+          <div class="input-hint">ID du dossier SFMC pour les blocs HTML.</div>
+        </div>
+        <div class="settings-field">
+          <label>Images Folder ID</label>
+          <input type="text" id="cfg-images-folder" placeholder="Ex: 609493">
+          <div class="input-hint">ID du dossier SFMC pour les images uploadées.</div>
+        </div>
+
+        <button class="btn-test" id="btn-test-sfmc" onclick="testSFMC()">
+          <span class="spinner">⏳</span>
+          <span class="btn-label">🔌 Tester la connexion SFMC</span>
+        </button>
+        <div class="test-result" id="result-sfmc"></div>
+
+      </div>
+    </div>
+
+    <!-- Section Gemini -->
+    <div class="settings-section">
+      <div class="settings-section-header">🤖 Gemini AI (Google)</div>
+      <div class="settings-section-body">
+
+        <div class="settings-field">
+          <label>Clé API Gemini</label>
+          <input type="password" id="cfg-gemini-key" placeholder="AIza••••••••••••••••••••">
+          <div class="input-hint">
+            Obtenez votre clé sur
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:#1a73e8;">Google AI Studio</a>.
+          </div>
+        </div>
+
+        <button class="btn-test" id="btn-test-gemini" onclick="testGemini()">
+          <span class="spinner">⏳</span>
+          <span class="btn-label">🤖 Tester Gemini</span>
+        </button>
+        <div class="test-result" id="result-gemini"></div>
+
+      </div>
+    </div>
+
+    <!-- Sauvegarde -->
+    <button class="btn-save" onclick="saveSettings()">✅ Sauvegarder la configuration</button>
+    <div class="save-status" id="save-status"></div>
+
+  </div>
+</div>
+
+<!-- ===================== SCRIPTS ===================== -->
+<script>
+  // -------------------------------------------------------
+  // ÉTAT
+  // -------------------------------------------------------
+  var intervalId      = null;
+  var dirtyFields     = {};   // champs modifiés par l'utilisateur
+  var templatesLoaded = false;
+
+  // -------------------------------------------------------
+  // INITIALISATION AU CHARGEMENT
+  // -------------------------------------------------------
+  window.addEventListener('load', function() {
+    google.script.run
+      .withSuccessHandler(function(isConfigured) {
+        if (!isConfigured) {
+          document.getElementById('config-banner').style.display = 'block';
+        } else {
+          // Charger les templates si l'app est configurée
+          loadTemplates();
+        }
+      })
+      .checkIsConfigured();
+  });
+
+  // -------------------------------------------------------
+  // NAVIGATION
+  // -------------------------------------------------------
+  function showSettings() {
+    document.getElementById('view-main').classList.remove('active');
+    document.getElementById('view-settings').classList.add('active');
+    document.getElementById('btn-open-settings').classList.add('active');
+    // Charger la config existante (masquée)
+    loadSettingsForm();
+  }
+
+  function showMain() {
+    document.getElementById('view-settings').classList.remove('active');
+    document.getElementById('view-main').classList.add('active');
+    document.getElementById('btn-open-settings').classList.remove('active');
+    // Recharger les templates si pas encore chargés (ex: settings venant d'être saisis)
+    if (!templatesLoaded) loadTemplates();
+  }
+
+  // -------------------------------------------------------
+  // SETTINGS : CHARGEMENT DU FORMULAIRE
+  // -------------------------------------------------------
+  var FIELD_MAP = {
+    'cfg-subdomain':    'SFMC_SUBDOMAIN',
+    'cfg-client-id':    'SFMC_CLIENT_ID',
+    'cfg-client-secret':'SFMC_CLIENT_SECRET',
+    'cfg-content-folder':'SFMC_CONTENT_FOLDER_ID',
+    'cfg-images-folder':'SFMC_IMAGES_FOLDER_ID',
+    'cfg-gemini-key':   'GEMINI_API_KEY'
+  };
+
+  function loadSettingsForm() {
+    dirtyFields = {};
+    google.script.run
+      .withSuccessHandler(function(config) {
+        Object.keys(FIELD_MAP).forEach(function(inputId) {
+          var key = FIELD_MAP[inputId];
+          var el  = document.getElementById(inputId);
+          if (el) {
+            el.value = config[key] || '';
+            // Marquer le champ comme "propre" (non modifié)
+            el.dataset.original = el.value;
+          }
+        });
+        // Écouter les modifications
+        attachDirtyListeners();
+      })
+      .getSettings();
+  }
+
+  function attachDirtyListeners() {
+    Object.keys(FIELD_MAP).forEach(function(inputId) {
+      var el = document.getElementById(inputId);
+      if (!el) return;
+      el.addEventListener('input', function() {
+        dirtyFields[FIELD_MAP[inputId]] = true;
+      });
+    });
+  }
+
+  // -------------------------------------------------------
+  // SETTINGS : SAUVEGARDE
+  // -------------------------------------------------------
+  function saveSettings() {
+    var settings = {};
+    Object.keys(FIELD_MAP).forEach(function(inputId) {
+      var key = FIELD_MAP[inputId];
+      var el  = document.getElementById(inputId);
+      if (!el) return;
+      var val = el.value.trim();
+      // N'envoyer que les champs réellement modifiés ou non masqués
+      if (dirtyFields[key] || (val !== '' && val.indexOf('••••') === -1)) {
+        settings[key] = val;
+      }
+    });
+
+    var btn = document.querySelector('.btn-save');
+    btn.disabled    = true;
+    btn.textContent = '⏳ Sauvegarde...';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled    = false;
+        btn.textContent = '✅ Sauvegarder la configuration';
+        showSaveStatus('✅ Configuration sauvegardée !', 'ok');
+        dirtyFields = {};
+        document.getElementById('config-banner').style.display = 'none';
+        // Recharger les templates avec la nouvelle config
+        templatesLoaded = false;
+        loadTemplates();
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled    = false;
+        btn.textContent = '✅ Sauvegarder la configuration';
+        showSaveStatus('❌ Erreur : ' + err.message, 'error');
+      })
+      .saveSettings(settings);
+  }
+
+  function showSaveStatus(msg, type) {
+    var el   = document.getElementById('save-status');
+    el.textContent  = msg;
+    el.className    = 'save-status ' + type;
+    setTimeout(function() { el.textContent = ''; el.className = 'save-status'; }, 4000);
+  }
+
+  // -------------------------------------------------------
+  // SETTINGS : TESTS DE CONNEXION
+  // -------------------------------------------------------
+  function testSFMC() {
+    runTest('btn-test-sfmc', 'result-sfmc', 'testSFMCConnection');
+  }
+
+  function testGemini() {
+    runTest('btn-test-gemini', 'result-gemini', 'testGeminiConnection');
+  }
+
+  function runTest(btnId, resultId, fnName) {
+    var btn    = document.getElementById(btnId);
+    var result = document.getElementById(resultId);
+    btn.disabled = true;
+    btn.classList.add('loading');
+    result.className = 'test-result';
+    result.textContent = '';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        btn.classList.remove('loading');
+        result.textContent = res.message;
+        result.className   = 'test-result ' + (res.ok ? 'ok' : 'error');
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.classList.remove('loading');
+        result.textContent = '❌ ' + err.message;
+        result.className   = 'test-result error';
+      })
+      [fnName]();
+  }
+
+  // -------------------------------------------------------
+  // PROCESSUS PRINCIPAL
+  // -------------------------------------------------------
+  function extractDocId(url) {
+    if (!url) return null;
+    var match = url.match(/\/document\/d\/([a-zA-Z0-9-_]+)/);
+    return match ? match[1] : url.trim();
+  }
+
+  // -------------------------------------------------------
+  // TEMPLATES : Chargement dynamique depuis SFMC
+  // -------------------------------------------------------
+  function loadTemplates() {
+    var sel  = document.getElementById('templateSelect');
+    var hint = document.getElementById('template-hint');
+    sel.classList.add('loading');
+    hint.textContent = '⏳ Chargement des templates...';
+
+    google.script.run
+      .withSuccessHandler(function(templates) {
+        sel.classList.remove('loading');
+        // Supprimer les options précédentes (garder "Aucun")
+        while (sel.options.length > 1) sel.remove(1);
+
+        if (templates && templates.length > 0) {
+          templates.forEach(function(t) {
+            var opt       = document.createElement('option');
+            opt.value     = t.id;
+            opt.textContent = t.name;
+            sel.appendChild(opt);
+          });
+          hint.textContent = templates.length + ' template(s) trouvé(s). Sélectionnez pour hériter des styles.';
+          templatesLoaded  = true;
+        } else {
+          hint.textContent = 'Aucun template email trouvé dans SFMC.';
+          templatesLoaded  = true;  // éviter boucle infinie
+        }
+      })
+      .withFailureHandler(function() {
+        sel.classList.remove('loading');
+        hint.textContent = 'Impossible de charger les templates (SFMC non configuré ?).';
+      })
+      .getSFMCTemplates();
+  }
+
+  function onTemplateChange() {
+    var sel   = document.getElementById('templateSelect');
+    var badge = document.getElementById('template-badge');
+    var hint  = document.getElementById('template-hint');
+    if (sel.value) {
+      badge.style.display = 'inline-block';
+      hint.textContent    = '✅ Styles H1/H2/H3/corps/liens du template appliqués inline sur le bloc.';
+      hint.style.color    = '#137333';
+    } else {
+      badge.style.display = 'none';
+      hint.textContent    = 'Sélectionnez un template pour hériter de ses styles typographiques.';
+      hint.style.color    = '';
+    }
+  }
+
+  // -------------------------------------------------------
+  // PROCESSUS PRINCIPAL
+  // -------------------------------------------------------
+  function startProcess() {
+    var name       = document.getElementById('assetName').value.trim();
+    var id         = document.getElementById('assetId').value.trim();
+    var docUrl     = document.getElementById('docUrl').value.trim();
+    var docId      = extractDocId(docUrl);
+    var templateId = document.getElementById('templateSelect').value || null;
+
+    if (!name && !id) {
+      setStatus('⚠️ Saisissez un Nom ou un ID Asset.', true);
+      return;
+    }
+
+    var btn = document.getElementById('btn-run');
+    btn.disabled    = true;
+    btn.textContent = '⏳ TRAITEMENT...';
+
+    document.getElementById('p-container').style.display = 'block';
+    document.getElementById('p-fill').style.width = '5%';
+    document.getElementById('p-fill').style.backgroundColor = '#1a73e8';
+    setStatus('🚀 Initialisation...', false);
+
+    var copyBtn = document.getElementById('btn-copy-html');
+    copyBtn.disabled = true;
+    document.getElementById('hidden-html').value = '';
+
+    document.getElementById('console-content').textContent = '> Démarrage...';
+
+    intervalId = setInterval(pollStatus, 1000);
+
+    google.script.run
+      .withSuccessHandler(onSuccess)
+      .withFailureHandler(onError)
+      .triggerFullProcess({ assetName: name, assetId: id, docId: docId, templateId: templateId });
+  }
+
+  function pollStatus() {
+    google.script.run
+      .withSuccessHandler(function(status) {
+        if (status.progress) {
+          document.getElementById('p-fill').style.width = status.progress + '%';
+          setStatus('Traitement : ' + status.progress + '%', false);
+        }
+        if (status.logs) {
+          var box   = document.getElementById('console-content');
+          var clean = status.logs.replace(/^\s+|\s+$/g, '');
+          if (box.textContent.trim() !== clean) {
+            box.textContent = clean;
+            box.scrollTop   = box.scrollHeight;
+          }
+        }
+      })
+      .getProcessStatus();
+  }
+
+  function onSuccess(res) {
+    clearInterval(intervalId);
+    document.getElementById('p-fill').style.width = '100%';
+
+    var btn         = document.getElementById('btn-run');
+    btn.disabled    = false;
+    btn.textContent = '✨ TRAITER & POUSSER';
+
+    document.getElementById('assetId').value = res.assetId;
+
+    if (res.previewHtml) {
+      document.getElementById('hidden-html').value = res.previewHtml;
+      var copyBtn         = document.getElementById('btn-copy-html');
+      copyBtn.disabled    = false;
+      copyBtn.style.fontWeight = 'bold';
+      copyBtn.style.color = '#137333';
+    }
+
+    logToConsole('✅ SUCCÈS ! Asset ID: ' + res.assetId);
+    setStatus('✅ Bloc créé (ID: ' + res.assetId + ')', false);
+    document.getElementById('status-text').style.color = '#137333';
+  }
+
+  function onError(err) {
+    clearInterval(intervalId);
+    document.getElementById('p-fill').style.backgroundColor = '#d93025';
+
+    var btn         = document.getElementById('btn-run');
+    btn.disabled    = false;
+    btn.textContent = '❌ RÉESSAYER';
+
+    logToConsole('❌ ERREUR : ' + err.message);
+    setStatus('❌ ' + err.message, true);
+  }
+
+  // -------------------------------------------------------
+  // OUTILS
+  // -------------------------------------------------------
+  function setStatus(msg, isError) {
+    var el       = document.getElementById('status-text');
+    el.textContent = msg;
+    el.style.color      = isError ? '#d93025' : '#5f6368';
+    el.style.fontWeight = isError ? 'bold'    : 'normal';
+  }
+
+  function copySnippet(type) {
+    var txt = (type === 'CTA')
+      ? '[CTA: Label | https://lien.com | text:#fff | bg:#E30613]'
+      : 'https://sfmc/%%some_ampscript_var%%';
+    navigator.clipboard.writeText(txt);
+    setStatus('📋 Snippet copié !', false);
+    setTimeout(function() { setStatus('Prêt.', false); }, 2000);
+  }
+
+  function copyFullHtml() {
+    var html = document.getElementById('hidden-html').value;
+    if (!html) { alert('Aucun HTML disponible. Lancez d\'abord une conversion.'); return; }
+    navigator.clipboard.writeText(html).then(function() {
+      var btn = document.getElementById('btn-copy-html');
+      var orig = btn.innerHTML;
+      btn.innerHTML = '<span class="icon">✅</span> Copié !';
+      setTimeout(function() { btn.innerHTML = orig; }, 2000);
+    }).catch(function(e) { alert('Erreur copie : ' + e); });
+  }
+
+  function toggleConsole() {
+    var c     = document.getElementById('console-content');
+    var arrow = document.getElementById('console-arrow');
+    if (c.style.display === 'none' || c.style.display === '') {
+      c.style.display = 'block';
+      arrow.textContent = '▼';
+      c.scrollTop = c.scrollHeight;
+    } else {
+      c.style.display = 'none';
+      arrow.textContent = '▲';
+    }
+  }
+
+  function logToConsole(msg) {
+    var c = document.getElementById('console-content');
+    c.textContent += '\n> ' + msg;
+  }
+</script>
+</body>
+</html>
